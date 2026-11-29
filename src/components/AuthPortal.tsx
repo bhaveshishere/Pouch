@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, useSyncExternalStore } from "react";
 import {
   ArrowRight,
   Coffee,
@@ -34,6 +34,29 @@ const DEMO_TAPS = [
   { label: "Groceries", cents: 4850, icon: ShoppingBag },
 ] as const;
 
+const OWNER_STORAGE_KEY = "pouch_owner_name";
+
+/** Listen for the remembered owner changing in another tab. */
+function subscribeToOwnerStore(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
+/** Client snapshot of the remembered owner name. */
+function readOwnerFromStore(): string {
+  try {
+    return window.localStorage.getItem(OWNER_STORAGE_KEY) ?? "";
+  } catch {
+    // Ignore storage access errors
+    return "";
+  }
+}
+
+/** Server snapshot: nothing is remembered before hydration. */
+function readOwnerOnServer(): string {
+  return "";
+}
+
 export function AuthPortal() {
   useAppRuntime(false);
 
@@ -53,23 +76,25 @@ export function AuthPortal() {
     INITIAL_ACTION,
   );
 
-  // Pre-fill last remembered owner name if the user previously signed out
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("pouch_owner_name");
-      if (saved) {
-        setOwnerInput(saved);
-        setMode("login");
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-  }, []);
+  // Pre-fill last remembered owner name if the user previously signed out.
+  // useSyncExternalStore keeps this hydration-safe (server renders empty,
+  // client fills in after hydration) without a setState-in-effect.
+  const savedOwner = useSyncExternalStore(
+    subscribeToOwnerStore,
+    readOwnerFromStore,
+    readOwnerOnServer,
+  );
+  const [ownerPrefill, setOwnerPrefill] = useState<string | null>(null);
+  if (ownerPrefill === null && savedOwner) {
+    setOwnerPrefill(savedOwner);
+    setOwnerInput(savedOwner);
+    setMode("login");
+  }
 
   const persistOwnerLocally = () => {
     try {
       if (rememberAlways && ownerInput.trim()) {
-        window.localStorage.setItem("pouch_owner_name", ownerInput.trim());
+        window.localStorage.setItem(OWNER_STORAGE_KEY, ownerInput.trim());
       }
     } catch {
       // Ignore storage access errors

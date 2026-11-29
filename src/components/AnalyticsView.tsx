@@ -22,14 +22,18 @@ export function AnalyticsView({
   // Build SVG Donut arcs
   const radius = 64;
   const circumference = 2 * Math.PI * radius;
-  let runningOffset = 0;
 
-  const slices = summary.categoryBreakdown.map((cat) => {
-    const fraction =
-      summary.totalSpentCents > 0 ? cat.cents / summary.totalSpentCents : 0;
+  const fractions = summary.categoryBreakdown.map((cat) =>
+    summary.totalSpentCents > 0 ? cat.cents / summary.totalSpentCents : 0,
+  );
+
+  const slices = summary.categoryBreakdown.map((cat, i) => {
+    const fraction = fractions[i] ?? 0;
+    const priorFraction = fractions
+      .slice(0, i)
+      .reduce((sum, f) => sum + f, 0);
     const dash = Math.max(fraction * circumference - 3, 2);
-    const offset = -runningOffset;
-    runningOffset += fraction * circumference;
+    const offset = -priorFraction * circumference;
     return { ...cat, dash, offset };
   });
 

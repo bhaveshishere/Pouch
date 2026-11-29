@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/*
+ * Fonts are self-hosted (npm packages) instead of fetched from Google Fonts
+ * at build time, so `next build` never depends on an external request.
+ */
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+
 @theme {
   --color-canvas: #f3f5f7;
   --color-surface: #ffffff;
@@ -11,9 +18,9 @@
   --color-muted: #646e7a;
   --color-subtle: #94a0ad;
 
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace,
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace,
     SFMono-Regular, Menlo, monospace;
 }
 
