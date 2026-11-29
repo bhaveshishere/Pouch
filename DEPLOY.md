@@ -3,6 +3,9 @@
 The app builds without any environment variables. It only needs a Postgres URL
 at **runtime**, so a missing variable can never break the build again.
 
+Fonts are self-hosted from npm (`@fontsource-variable/*`), so the build never
+makes an external request — no Google Fonts outage can fail a deploy.
+
 ## 1. Free database (Neon)
 
 1. Sign up at [neon.tech](https://neon.tech) (free tier).
@@ -32,7 +35,11 @@ npx drizzle-kit push
 ```
 
 This creates `users`, `sessions` and `transactions`. Visit
-`https://your-app.vercel.app/api/health` — it should return `{"ok":true}`.
+`https://your-app.vercel.app/api/health` — it should return
+`{"ok":true,"configured":true,"schema":true}`.
+
+> The health endpoint also proves the schema exists. If it reports
+> `relation "users" does not exist`, step 3 has not been run yet.
 
 ## 4. Android `.apk` (PWABuilder — Option B, $0)
 
@@ -46,13 +53,15 @@ This creates `users`, `sessions` and `transactions`. Visit
 5. Redeploy, then install the **`*-signed.apk`** on your Android phone.
 
 The app serves `/.well-known/assetlinks.json` from those variables so the APK
-opens full-screen with no browser URL bar.
+opens full-screen with no browser URL bar. Without them the route still
+answers (with an empty list) instead of 404-ing.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
 | “Almost live. Just connect the database.” screen | `DATABASE_URL` missing — add it, then **Redeploy**. |
-| “Database says no answer.” screen | Wrong password/host, or tables not created — run `npx drizzle-kit push`. |
-| `/api/health` returns 503 | Same as above; the JSON body names the exact problem. |
-| Vercel build fails on page data | Fixed: the DB client is now lazy, so builds never touch the database. |
+| “Database says no answer.” screen | Wrong password/host, or tables not created — the screen prints the exact driver error; run `npx drizzle-kit push`. |
+| `/api/health` returns 503 | Same as above; the JSON body names the exact problem and, for a missing schema, the fix. |
+| Login says “Incorrect owner name or password” | The owner name is the key (`normalizeOwnerKey` lower-cases it). Use the same name you registered with. |
+| Vercel build fails on page data | Fixed: the DB client is lazy, so builds never touch the database. |

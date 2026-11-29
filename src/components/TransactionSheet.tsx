@@ -55,7 +55,16 @@ export function TransactionSheet({
   const lastHandledTs = useRef(0);
   const amountInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  // Reset the form whenever the sheet is (re)opened. Adjusting state during
+  // render is React's endorsed pattern for reacting to a changed input, and
+  // avoids the extra render pass of setState-in-effect.
+  const [formSeed, setFormSeed] = useState({ open, initialMode, todayStr });
+  if (
+    formSeed.open !== open ||
+    formSeed.initialMode !== initialMode ||
+    formSeed.todayStr !== todayStr
+  ) {
+    setFormSeed({ open, initialMode, todayStr });
     if (open) {
       setMode(initialMode);
       setAmountText("");
@@ -63,9 +72,14 @@ export function TransactionSheet({
       setNote("");
       setSpentOn(todayStr);
       setCategory(initialMode === "topup" ? "topup" : "food");
-      setTimeout(() => amountInputRef.current?.focus(), 60);
     }
-  }, [open, initialMode, todayStr]);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => amountInputRef.current?.focus(), 60);
+    return () => clearTimeout(t);
+  }, [open]);
 
   useEffect(() => {
     if (state.ok && state.ts > lastHandledTs.current) {

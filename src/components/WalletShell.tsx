@@ -106,17 +106,25 @@ export function WalletShell({
     return () => clearTimeout(t);
   }, [toast]);
 
-  useEffect(() => {
+  // Surface server-action results as toasts. Adjusting state during render
+  // (React's endorsed pattern for reacting to changed values) avoids
+  // cascading renders from setState-in-effect.
+  const [seenWalletTs, setSeenWalletTs] = useState(walletState.ts);
+  const [seenResetTs, setSeenResetTs] = useState(resetState.ts);
+
+  if (walletState.ts !== seenWalletTs) {
+    setSeenWalletTs(walletState.ts);
     if (walletState.ok && walletState.message) {
       showToast(walletState.message);
     }
-  }, [walletState.ok, walletState.ts, walletState.message, showToast]);
+  }
 
-  useEffect(() => {
+  if (resetState.ts !== seenResetTs) {
+    setSeenResetTs(resetState.ts);
     if (resetState.ok && resetState.message) {
       showToast(resetState.message);
     }
-  }, [resetState.ok, resetState.ts, resetState.message, showToast]);
+  }
 
   // Press N anywhere to open Subtract Expense sheet
   useEffect(() => {
