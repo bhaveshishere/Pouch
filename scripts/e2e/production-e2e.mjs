@@ -197,6 +197,41 @@ function step(flowRef, name, ok, detail = "") {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Probe cleanup                                                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Remove the probe account this run created.
+ *
+ * The harness talks to Supabase over PostgREST with the project's publishable
+ * key, which carries the `anon` role. That role has no table privileges, so
+ * the only thing it can do is call `pouch_e2e_cleanup`, a narrow stored
+ * procedure that refuses to touch anything outside the "Arena E2E " namespace.
+ */
+async function cleanupProbe() {
+  const url = envGet("SUPABASE_URL");
+  const key = envGet("SUPABASE_PUBLISHABLE_KEY") ?? envGet("SUPABASE_ANON_KEY");
+  if (!url || !key) {
+    return { ok: false, detail: "no Supabase credentials configured" };
+  }
+  try {
+    const response = await fetch(`${url}/rest/v1/rpc/pouch_e2e_cleanup`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ p_owner_name: OWNER }),
+    });
+    const text = await response.text();
+    return { ok: response.ok, detail: `HTTP ${response.status} ${text.slice(0, 200)}` };
+  } catch (error) {
+    return { ok: false, detail: String(error) };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* The harness                                                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -578,6 +613,13 @@ async function run() {
       Array.isArray(parsed) && parsed.length > 0,
       `statements=${Array.isArray(parsed) ? parsed.length : "n/a"}`,
     );
+  }
+
+  /* --- F15 ------------------------------------------------------------- */
+  {
+    const f = flow("F15", "The harness removes its own probe account");
+    const result = await cleanupProbe();
+    step(f, "the probe account is deleted", result.ok, result.detail);
   }
 }
 

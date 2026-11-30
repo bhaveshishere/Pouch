@@ -25,6 +25,12 @@ jobs:
       - name: Run the harness
         id: harness
         continue-on-error: true
+        env:
+          # The publishable key carries the `anon` role, which has no table
+          # privileges: it can only call the `pouch_e2e_cleanup` procedure that
+          # deletes the harness's own probe account.
+          SUPABASE_URL: https://gsgrnnmciibkmjltajwq.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_Od5vyk7ewVPAtqcnmKbVrQ_Ew3oLnhn
         run: node scripts/e2e/production-e2e.mjs --out production-e2e-report.json
 
       - name: Summarise the failures
