@@ -1,0 +1,364 @@
+{
+  "ok": true,
+  "base": "https://pouch-yourpersonaltracker.vercel.app",
+  "owner": "Arena E2E mx2yr942",
+  "wallet": "E2E Purse",
+  "actions": {
+    "demoLoginAction": "0064dce781904d4f1a946f3498253ec6d174b897ca",
+    "loginAction": "604e1add4be97a22fe2a0109be37499343295655cf",
+    "registerAction": "6054ecd69c9519c5ccb5bb20011c98c4e3c4002cee",
+    "deleteTransactionAction": "40190edbafae494422979fd8450f5cdef38803a38e",
+    "logoutAction": "007648ed73ee823819d215fc279b1996f4b8173caf",
+    "resetPurseAction": "602d82d50b8d7a3e52f1e61e8c5ac120660fb06998",
+    "updateWalletAction": "6091298c9e2f8189e6395fb137a15cdcd23c2772f3",
+    "addTransactionAction": "608061fd0655abdf3e9926eeb90d0ba006b2f95ba1"
+  },
+  "flows": [
+    {
+      "id": "F01",
+      "title": "Health endpoint reports a reachable schema",
+      "steps": [
+        {
+          "name": "GET /api/health is 200 with ok/configured/schema",
+          "ok": true,
+          "detail": "{\"ok\":true,\"configured\":true,\"schema\":true}"
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "title": "Signed-out home page renders the auth portal",
+      "steps": [
+        {
+          "name": "GET / is 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "auth portal markup is present",
+          "ok": true,
+          "detail": "bytes=21990"
+        },
+        {
+          "name": "the database notice is not shown",
+          "ok": true,
+          "detail": "bytes=21990"
+        },
+        {
+          "name": "no wallet is rendered for a visitor",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "title": "Registration rejects a too-short password",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "password rule is enforced",
+          "ok": true,
+          "detail": "0:{\"a\":\"$@1\",\"q\":\"\",\"i\":false,\"b\":\"xu8yKj4q8X-Q_BWQgF-u9\"}\n1:{\"ok\":false,\"error\":\"Password needs to be at least 4 characters.\",\"ts\":1796024740881}\n"
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "title": "Registration creates a purse and a session",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "success message is returned",
+          "ok": true,
+          "detail": "2:\"$Sreact.fragment\"\n3:\"/_next/static/immutable/chunks/00z4pmesk2f4f.js\"\n4:I[39756,[\"$3\"],\"default\"]\n5:I[37457,[\"$3\"],\"default\"]\n8:I[97367,[\"$3\"],\"OutletBoundary\"]\n9:\"$Sreact.suspense\"\nb:\"ViewportBoun"
+        },
+        {
+          "name": "owner name is rendered back",
+          "ok": true,
+          "detail": "Arena E2E mx2yr942"
+        },
+        {
+          "name": "session cookie is issued",
+          "ok": true,
+          "detail": "[\"pouch_session=fee159c1e2cd918fd58f2ad17a99a0197236a137d7dc59c739ba1bff980198e7; Path=/; Expires=Tue, 04 Jan 2028 07:45:41 GMT; Max-Age=34560000; Secure; HttpOnly; SameSite=lax\"]"
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "title": "Signed-in home page renders the wallet",
+      "steps": [
+        {
+          "name": "GET / is 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "owner name is rendered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wallet name is rendered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "auth portal is replaced by the wallet",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "title": "Registration refuses a duplicate owner name",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "duplicate owner is reported",
+          "ok": true,
+          "detail": "0:{\"a\":\"$@1\",\"q\":\"\",\"i\":false,\"b\":\"pngp7ZLVmQtUGZlgD8Ogc\"}\n1:{\"ok\":false,\"error\":\"That owner name already has a purse. Switch to Sign In or pick another owner name.\",\"ts\":1796024743544}\n"
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "title": "Sign-in refuses empty credentials",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "empty credentials are reported",
+          "ok": true,
+          "detail": "0:{\"a\":\"$@1\",\"q\":\"\",\"i\":false,\"b\":\"pngp7ZLVmQtUGZlgD8Ogc\"}\n1:{\"ok\":false,\"error\":\"Enter your owner name and password.\",\"ts\":1796024743641}\n"
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "title": "Sign-in refuses a wrong password",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "wrong password is reported",
+          "ok": true,
+          "detail": "0:{\"a\":\"$@1\",\"q\":\"\",\"i\":false,\"b\":\"pngp7ZLVmQtUGZlgD8Ogc\"}\n1:{\"ok\":false,\"error\":\"Incorrect owner name or password.\",\"ts\":1796024744031}\n"
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "title": "Sign-out ends the session",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "the old cookie no longer opens the wallet",
+          "ok": true,
+          "detail": "ownerVisible=false"
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "title": "Sign-in restores the wallet",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "welcome message is returned",
+          "ok": true,
+          "detail": "2:\"$Sreact.fragment\"\n3:\"/_next/static/immutable/chunks/00z4pmesk2f4f.js\"\n4:I[39756,[\"$3\"],\"default\"]\n5:I[37457,[\"$3\"],\"default\"]\n8:I[97367,[\"$3\"],\"OutletBoundary\"]\n9:\"$Sreact.suspense\"\nb:\"ViewportBoun"
+        },
+        {
+          "name": "a new session cookie is issued",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "the wallet is rendered again",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "title": "An expense is subtracted from the purse",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "expense is accepted",
+          "ok": true,
+          "detail": "2:\"$Sreact.fragment\"\n3:\"/_next/static/immutable/chunks/00z4pmesk2f4f.js\"\n4:I[39756,[\"$3\"],\"default\"]\n5:I[37457,[\"$3\"],\"default\"]\n8:I[97367,[\"$3\"],\"OutletBoundary\"]\n9:\"$Sreact.suspense\"\nb:\"ViewportBoun"
+        },
+        {
+          "name": "expense is listed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "a zero amount is refused",
+          "ok": true,
+          "detail": "0:{\"a\":\"$@1\",\"q\":\"\",\"i\":false,\"b\":\"pngp7ZLVmQtUGZlgD8Ogc\"}\n1:{\"ok\":false,\"error\":\"Enter an amount greater than 0.\",\"ts\":1796024750443}\n"
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "title": "A top-up is added and the purse is reconfigured",
+      "steps": [
+        {
+          "name": "action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "top-up is accepted",
+          "ok": true,
+          "detail": "2:\"$Sreact.fragment\"\n3:\"/_next/static/immutable/chunks/00z4pmesk2f4f.js\"\n4:I[39756,[\"$3\"],\"default\"]\n5:I[37457,[\"$3\"],\"default\"]\n8:I[97367,[\"$3\"],\"OutletBoundary\"]\n9:\"$Sreact.suspense\"\nb:\"ViewportBoun"
+        },
+        {
+          "name": "top-up is listed",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "wallet action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "wallet update is confirmed",
+          "ok": true,
+          "detail": "2:\"$Sreact.fragment\"\n3:\"/_next/static/immutable/chunks/00z4pmesk2f4f.js\"\n4:I[39756,[\"$3\"],\"default\"]\n5:I[37457,[\"$3\"],\"default\"]\n8:I[97367,[\"$3\"],\"OutletBoundary\"]\n9:\"$Sreact.suspense\"\nb:\"ViewportBoun"
+        },
+        {
+          "name": "new wallet name is rendered",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "F13",
+      "title": "Transactions can be deleted and the purse reset",
+      "steps": [
+        {
+          "name": "the harness transaction id is known",
+          "ok": true,
+          "detail": "id=37"
+        },
+        {
+          "name": "delete action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "the expense is gone",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "reset action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "reset is confirmed",
+          "ok": true,
+          "detail": "2:\"$Sreact.fragment\"\n3:\"/_next/static/immutable/chunks/00z4pmesk2f4f.js\"\n4:I[39756,[\"$3\"],\"default\"]\n5:I[37457,[\"$3\"],\"default\"]\n8:I[97367,[\"$3\"],\"OutletBoundary\"]\n9:\"$Sreact.suspense\"\nb:\"ViewportBoun"
+        },
+        {
+          "name": "the purse has no transactions left",
+          "ok": true,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "F14",
+      "title": "Demo purse and Android asset links",
+      "steps": [
+        {
+          "name": "demo action returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "demo session cookie is issued",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "the demo purse is rendered",
+          "ok": true,
+          "detail": ""
+        },
+        {
+          "name": "demo sign-out returns 200",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "assetlinks.json is served",
+          "ok": true,
+          "detail": "status=200"
+        },
+        {
+          "name": "assetlinks.json is valid JSON",
+          "ok": true,
+          "detail": "[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"android_app\",\"package_name\":\"com.pouch.tracker\",\"sha256_cert_fingerprints\":[\"8B:CA:7D:20:E7:85:B8:E8:D7:27:E5:FB:76:E"
+        },
+        {
+          "name": "assetlinks.json is not empty",
+          "ok": true,
+          "detail": "statements=1"
+        }
+      ]
+    },
+    {
+      "id": "F15",
+      "title": "The harness removes its own probe account",
+      "steps": [
+        {
+          "name": "the probe account is deleted",
+          "ok": true,
+          "detail": "HTTP 200 1"
+        }
+      ]
+    }
+  ],
+  "durationMs": 23781
+}
