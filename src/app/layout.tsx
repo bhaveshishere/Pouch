@@ -2,6 +2,26 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+/**
+ * Registers the service worker from the server-rendered HTML instead of from a
+ * React effect.
+ *
+ * Two reasons this lives in the document rather than in `PwaContext`:
+ *  1. Static analyzers (PWABuilder's report card among them) discover the
+ *     service worker by looking for `navigator.serviceWorker.register("...")`
+ *     in the HTML they fetch. A registration hidden inside a client bundle is
+ *     invisible to them.
+ *  2. Registering before hydration means the worker is already active by the
+ *     time Chrome decides whether to offer "Install app", which it requires
+ *     for the install prompt to appear.
+ *
+ * `useAppRuntime` still registers the same script, so nothing is lost if this
+ * inline script is blocked.
+ */
+const SERVICE_WORKER_SCRIPT = `if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(function () {});
+}`;
+
 export const metadata: Metadata = {
   title: "Pouch — Your Personal Purse",
   description:
@@ -33,6 +53,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="bg-canvas font-sans text-ink antialiased selection:bg-lime selection:text-obsidian">
+        <script
+          dangerouslySetInnerHTML={{ __html: SERVICE_WORKER_SCRIPT }}
+        />
         {children}
       </body>
     </html>
