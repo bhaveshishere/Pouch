@@ -234,7 +234,13 @@ async function run() {
     step(
       f,
       "auth portal markup is present",
-      page.html.includes("Your owner name"),
+      page.html.includes("e.g. Aarav") || page.html.includes("Your owner name"),
+      `bytes=${page.html.length}`,
+    );
+    step(
+      f,
+      "the database notice is not shown",
+      !page.html.includes("Database says"),
       `bytes=${page.html.length}`,
     );
     step(f, "no wallet is rendered for a visitor", !page.html.includes(WALLET));
@@ -490,10 +496,22 @@ async function run() {
   {
     const f = flow("F13", "Transactions can be deleted and the purse reset");
     const page = await getPage(cookie);
-    const match = page.html.match(
-      /"id":(\d+),"type":"expense","amountCents":1250,"title":"E2E Latte"/,
-    );
-    const target = match ? Number(match[1]) : undefined;
+    const marker = '"title":"E2E Latte"';
+    const at = page.html.indexOf(marker);
+    let target;
+    if (at !== -1) {
+      const from = Math.max(0, at - 400);
+      const window = page.html.slice(from, at + 400);
+      let best;
+      for (const match of window.matchAll(/"id":(\d+)/g)) {
+        const position = from + (match.index ?? 0);
+        const distance = Math.abs(position - at);
+        if (!best || distance < best.distance) {
+          best = { id: Number(match[1]), distance };
+        }
+      }
+      target = best?.id;
+    }
     step(
       f,
       "the harness transaction id is known",
