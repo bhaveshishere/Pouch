@@ -496,14 +496,18 @@ async function run() {
   {
     const f = flow("F13", "Transactions can be deleted and the purse reset");
     const page = await getPage(cookie);
-    const marker = '"title":"E2E Latte"';
-    const at = page.html.indexOf(marker);
+    // The RSC payload travels inside the HTML as a JS string, so the object
+    // keys can be escaped (\"id\":12) or plain ("id":12) depending on where the
+    // chunk boundary falls. Look for the transaction title, then take the
+    // nearest id around it.
+    const at = page.html.indexOf("E2E Latte");
     let target;
+    let snippet = "";
     if (at !== -1) {
-      const from = Math.max(0, at - 400);
-      const window = page.html.slice(from, at + 400);
+      const from = Math.max(0, at - 800);
+      const window = page.html.slice(from, at + 800);
       let best;
-      for (const match of window.matchAll(/"id":(\d+)/g)) {
+      for (const match of window.matchAll(/\\?"id\\?":(\d+)/g)) {
         const position = from + (match.index ?? 0);
         const distance = Math.abs(position - at);
         if (!best || distance < best.distance) {
@@ -511,12 +515,13 @@ async function run() {
         }
       }
       target = best?.id;
+      snippet = window.slice(0, 260);
     }
     step(
       f,
       "the harness transaction id is known",
       target !== undefined,
-      `id=${target}`,
+      target !== undefined ? `id=${target}` : `snippet=${snippet}`,
     );
 
     if (target !== undefined) {
