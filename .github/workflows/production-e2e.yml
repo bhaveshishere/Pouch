@@ -10,7 +10,7 @@ on:
       - ".github/workflows/production-e2e.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   production-e2e:
@@ -29,16 +29,39 @@ jobs:
         continue-on-error: true
         run: node scripts/e2e/production-e2e.mjs --out production-e2e-report.json
 
+      - name: Summarise the failures
+        if: always()
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const report = JSON.parse(fs.readFileSync("production-e2e-report.json", "utf8"));
+            for (const flow of report.flows ?? []) {
+              for (const step of flow.steps ?? []) {
+                if (!step.ok) {
+                  console.log(`::error title=${flow.id} ${flow.title}::${step.name} — ${step.detail ?? ""}`);
+                }
+              }
+            }
+            if (report.error) console.log(`::error title=harness::${report.error}`);
+            console.log(`::notice title=summary::${report.ok ? "PASS" : "FAIL"} — ${report.flows?.length ?? 0} flows, owner ${report.owner}`);
+          '
+
       - name: Publish the report
         if: always()
-        run: cat production-e2e-report.json >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload the report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: production-e2e-report
-          path: production-e2e-report.json
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/publish
+          cp production-e2e-report.json /tmp/publish/production-e2e.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B e2e-reports
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 -not -name .git -exec rm -rf {} +
+          mkdir -p reports
+          cp /tmp/publish/production-e2e.json reports/production-e2e.json
+          git add -f reports/production-e2e.json
+          git commit -m "chore: record the production end-to-end report"
+          git push --force origin e2e-reports
 
       - name: Fail when a flow did not pass
         if: steps.harness.outcome != 'success'
