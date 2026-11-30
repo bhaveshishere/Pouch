@@ -36,8 +36,14 @@ apksigner sign --ks pouch-android.p12 --ks-pass pass:pouch-android \
                --out app-signed.apk app-aligned.apk
 ```
 
-`pouch-android.key.pem` is the same key in PEM form, kept so the certificate
-can be reissued (for example after adding a new `application id`).
+`pouch-android.key.pem` is the same key in PEM form. `.gitignore` excludes
+`*.pem`, so it is not in the repository — extract it from the `.p12` when you
+need it:
+
+```bash
+openssl pkcs12 -in pouch-android.p12 -nocerts -nodes -passin pass:pouch-android \
+  -out pouch-android.key.pem
+```
 
 > This is a personal, single-user app, so the release key is kept in the
 > repository rather than in a secret store: the published fingerprint is only
