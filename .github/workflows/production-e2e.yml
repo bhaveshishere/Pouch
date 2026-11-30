@@ -1,0 +1,45 @@
+name: Production E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/e4d429ff-pouch
+    paths:
+      - "scripts/e2e/**"
+      - ".github/workflows/production-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  production-e2e:
+    name: Production end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run the harness
+        id: harness
+        continue-on-error: true
+        run: node scripts/e2e/production-e2e.mjs --out production-e2e-report.json
+
+      - name: Publish the report
+        if: always()
+        run: cat production-e2e-report.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-e2e-report
+          path: production-e2e-report.json
+
+      - name: Fail when a flow did not pass
+        if: steps.harness.outcome != 'success'
+        run: exit 1

@@ -1,11 +1,9 @@
 /**
  * Production end-to-end harness for Pouch.
  *
- * This file is a Supabase Edge Function body (plain JavaScript so that the
- * loader can import it straight from GitHub as a `data:` module). The machine
- * that drives this repository has no route to the Vercel deployment, while the
- * Supabase edge runtime does, so the harness runs from there and talks to
- * production the way a browser does:
+ * The machine that drives this repository has no route to the Vercel
+ * deployment, so the check runs where there is one: a GitHub Actions runner.
+ * The harness talks to production exactly the way a browser does:
  *
  *   1. it downloads the published client chunks and reads the build-specific
  *      server-action IDs out of them (they are regenerated on every rebuild,
@@ -13,18 +11,13 @@
  *   2. it posts real Next.js server-action requests — a `next-action` header
  *      plus a React Flight `multipart/form-data` body, exactly what the
  *      browser's `encodeReply` produces,
- *   3. it asserts on the rendered RSC payloads and on the live database.
+ *   3. it asserts on the rendered RSC payloads.
  *
- * The tiny loader that deploys it is:
+ * Usage:
+ *   node scripts/e2e/production-e2e.mjs [--base https://host] [--out report.json]
  *
- *   const RAW = "https://raw.githubusercontent.com/bhaveshishere/Pouch/" +
- *     "arena/e4d429ff-pouch/scripts/e2e/production-e2e.js";
- *   const src = await (await fetch(RAW)).text();
- *   const bytes = new TextEncoder().encode(src);
- *   let bin = "";
- *   for (const b of bytes) bin += String.fromCharCode(b);
- *   const mod = await import("data:text/javascript;base64," + btoa(bin));
- *   Deno.serve(mod.main);
+ * Exit code is 0 when every flow passes and 1 otherwise; the JSON report is
+ * always written so a workflow can publish it as an artifact.
  */
 
 /* -------------------------------------------------------------------------- */
@@ -32,6 +25,10 @@
 /* -------------------------------------------------------------------------- */
 
 function envGet(key) {
+  if (typeof process !== "undefined" && process.env) {
+    const value = process.env[key];
+    if (value !== undefined) return value;
+  }
   try {
     return globalThis.Deno?.env?.get?.(key);
   } catch {
@@ -39,9 +36,18 @@ function envGet(key) {
   }
 }
 
+function argValue(flag, fallback) {
+  const index = process.argv.indexOf(flag);
+  if (index === -1 || index + 1 >= process.argv.length) return fallback;
+  return process.argv[index + 1];
+}
+
 const BASE = (
-  envGet("POUCH_BASE_URL") ?? "https://pouch-yourpersonaltracker.vercel.app"
+  argValue("--base", envGet("POUCH_BASE_URL")) ??
+  "https://pouch-yourpersonaltracker.vercel.app"
 ).replace(/\/+$/, "");
+
+const OUT = argValue("--out", "production-e2e-report.json");
 
 const SESSION_COOKIE = "pouch_session";
 
@@ -171,40 +177,6 @@ async function getPage(cookie) {
   if (cookie) headers.cookie = cookie;
   const response = await fetch(`${BASE}/`, { headers });
   return { status: response.status, html: await response.text() };
-}
-
-/* -------------------------------------------------------------------------- */
-/* Database verification (PostgREST, service role)                             */
-/* -------------------------------------------------------------------------- */
-
-async function restGet(path) {
-  const url = envGet("SUPABASE_URL");
-  const key = envGet("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) return null;
-  try {
-    const response = await fetch(`${url}/rest/v1/${path}`, {
-      headers: { apikey: key, authorization: `Bearer ${key}` },
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-async function findTransactionIds(ownerName) {
-  const users = await restGet(
-    `users?owner_name=eq.${encodeURIComponent(ownerName)}&select=id`,
-  );
-  if (!users || users.length === 0) return [];
-  const userId = users[0].id;
-  const rows = await restGet(
-    `transactions?user_id=eq.${userId}&select=id,title,type&order=id.asc`,
-  );
-  if (!rows) return [];
-  return rows
-    .filter((row) => row.title.startsWith("E2E "))
-    .map((row) => row.id);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -517,27 +489,23 @@ async function run() {
   /* --- F13 ------------------------------------------------------------- */
   {
     const f = flow("F13", "Transactions can be deleted and the purse reset");
-    const ids = await findTransactionIds(OWNER);
-    let target = ids[0];
-    if (target === undefined) {
-      const page = await getPage(cookie);
-      const match = page.html.match(
-        /"id":(\d+),"type":"expense","amountCents":1250,"title":"E2E Latte"/,
-      );
-      target = match ? Number(match[1]) : undefined;
-    }
+    const page = await getPage(cookie);
+    const match = page.html.match(
+      /"id":(\d+),"type":"expense","amountCents":1250,"title":"E2E Latte"/,
+    );
+    const target = match ? Number(match[1]) : undefined;
     step(
       f,
       "the harness transaction id is known",
       target !== undefined,
-      `ids=${ids.join(",")}`,
+      `id=${target}`,
     );
 
     if (target !== undefined) {
       const response = await callAction("deleteTransactionAction", [json(target)], cookie);
       step(f, "delete action returns 200", response.status === 200, `status=${response.status}`);
-      const page = await getPage(cookie);
-      step(f, "the expense is gone", !page.html.includes("E2E Latte"));
+      const after = await getPage(cookie);
+      step(f, "the expense is gone", !after.html.includes("E2E Latte"));
     }
 
     const reset = await callAction(
@@ -552,8 +520,8 @@ async function run() {
       reset.text.includes("Purse refreshed cleanly."),
       reset.text.slice(0, 200),
     );
-    const page = await getPage(cookie);
-    step(f, "the purse has no transactions left", !page.html.includes("E2E Paycheck"));
+    const after = await getPage(cookie);
+    step(f, "the purse has no transactions left", !after.html.includes("E2E Paycheck"));
   }
 
   /* --- F14 ------------------------------------------------------------- */
@@ -625,8 +593,29 @@ export async function main() {
       durationMs: Date.now() - started,
     };
   }
-  return new Response(JSON.stringify(report, null, 2), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
+  return report;
+}
+
+const isDirectRun =
+  typeof process !== "undefined" &&
+  process.argv[1] &&
+  import.meta.url === `file://${process.argv[1]}`;
+
+if (isDirectRun) {
+  const report = await main();
+  const text = JSON.stringify(report, null, 2);
+  if (typeof process !== "undefined" && process.stdout) {
+    process.stdout.write(`${text}\n`);
+  }
+  if (typeof process !== "undefined" && process.stderr) {
+    process.stderr.write(
+      `\n${report.ok ? "PASS" : "FAIL"} — ${report.flows.length} flows, ` +
+        `owner ${report.owner}\n`,
+    );
+  }
+  if (typeof process !== "undefined" && process.env) {
+    const fs = await import("node:fs");
+    fs.writeFileSync(OUT, text);
+  }
+  process.exitCode = report.ok ? 0 : 1;
 }
