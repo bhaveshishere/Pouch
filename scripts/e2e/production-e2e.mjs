@@ -496,32 +496,24 @@ async function run() {
   {
     const f = flow("F13", "Transactions can be deleted and the purse reset");
     const page = await getPage(cookie);
-    // The RSC payload travels inside the HTML as a JS string, so the object
-    // keys can be escaped (\"id\":12) or plain ("id":12) depending on where the
-    // chunk boundary falls. Look for the transaction title, then take the
-    // nearest id around it.
-    const at = page.html.indexOf("E2E Latte");
+    // The transactions travel in the RSC payload as JSON objects, so the keys
+    // can be escaped (\"id\":12) or plain ("id":12) depending on where the
+    // chunk boundary falls. Find the id that belongs to the transaction this
+    // flow created.
     let target;
-    let snippet = "";
-    if (at !== -1) {
-      const from = Math.max(0, at - 800);
-      const window = page.html.slice(from, at + 800);
-      let best;
-      for (const match of window.matchAll(/\\?"id\\?":(\d+)/g)) {
-        const position = from + (match.index ?? 0);
-        const distance = Math.abs(position - at);
-        if (!best || distance < best.distance) {
-          best = { id: Number(match[1]), distance };
-        }
+    for (const match of page.html.matchAll(/\\?"id\\?":(\d+)/g)) {
+      const start = match.index ?? 0;
+      const around = page.html.slice(start, start + 400);
+      if (around.includes("E2E Latte")) {
+        target = Number(match[1]);
+        break;
       }
-      target = best?.id;
-      snippet = window.slice(0, 260);
     }
     step(
       f,
       "the harness transaction id is known",
       target !== undefined,
-      target !== undefined ? `id=${target}` : `snippet=${snippet}`,
+      `id=${target}`,
     );
 
     if (target !== undefined) {
