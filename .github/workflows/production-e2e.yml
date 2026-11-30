@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - arena/e4d429ff-pouch
+      - arena/57214f64-pouch
 
 permissions:
   contents: write
