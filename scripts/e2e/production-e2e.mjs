@@ -503,8 +503,12 @@ async function run() {
     let target;
     for (const match of page.html.matchAll(/\\?"id\\?":(\d+)/g)) {
       const start = match.index ?? 0;
-      const around = page.html.slice(start, start + 400);
-      if (around.includes("E2E Latte")) {
+      const chunk = page.html.slice(start, start + 400);
+      // Stop at the end of the object so a neighbouring transaction cannot
+      // lend its title to this id.
+      const end = chunk.indexOf("}");
+      const object = end === -1 ? chunk : chunk.slice(0, end);
+      if (object.includes("E2E Latte")) {
         target = Number(match[1]);
         break;
       }
